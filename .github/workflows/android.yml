@@ -9,27 +9,22 @@ on:
 
 jobs:
   build:
-    name: Build JANNAT AI APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download Source Code
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Extract Project ZIP if Needed
+      - name: Extract project ZIP
         run: |
-          if [ ! -d android ]; then
-            ZIP=$(find . -maxdepth 1 -name "JANNAT_AI_Advanced_v1_2.zip" | head -1)
-            if [ -z "$ZIP" ]; then
-              echo "Android project folder or ZIP not found"
-              exit 1
-            fi
+          ZIP=$(find . -maxdepth 1 -name "JANNAT_AI_Advanced_v1_2.zip" | head -1)
+          if [ -n "$ZIP" ] && [ ! -f app/build.gradle.kts ]; then
             unzip -o "$ZIP" -d .
           fi
+          test -f app/build.gradle.kts
+          test -f settings.gradle.kts
 
-          test -f android/app/build.gradle.kts
-
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -43,13 +38,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
-        run: gradle --no-daemon -p android assembleDebug
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: JANNAT-AI-Debug-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: JANNAT-AI-APK
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           
